@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国城市网络形象指数(2025) - 双语版</title>
+    <!-- 引入Bootstrap样式 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入DataTables插件样式 -->
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <!-- 引入ECharts（图表核心） -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 1400px;
+        }
+        .chart-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            height: 600px;
+        }
+        .table-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        .dataTables_filter {
+            margin-bottom: 15px;
+        }
+        /* 语言切换按钮样式 */
+        .lang-switch-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 999;
+            padding: 8px 20px;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+        }
+        .lang-switch-btn:hover {
+            background-color: #555;
+            transform: scale(1.05);
+        }
+
+        /* 数据来源样式 */
+        .data-source {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin: -20px 0 20px 0;
+            font-style: italic;
+        }
+
+        /* 1. 黑白高亮 + 弹出效果 - 核心优化 */
+        .highlight-row {
+            /* 基础黑白样式 */
+            background-color: #000000 !important; 
+            color: #ffffff !important; 
+            font-weight: bold !important;
+            /* 弹出效果核心：阴影+位移+过渡动画 */
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5) !important; /* 外阴影增强立体感 */
+            transform: translateY(-3px) !important; /* 向上微移3px，模拟弹出 */
+            border: 2px solid #ffffff !important; /* 白色边框突出轮廓 */
+            z-index: 10 !important; /* 确保行在最上层 */
+            position: relative !important; /* 配合z-index和transform生效 */
+            transition: all 0.2s ease !important; /* 过渡动画，弹出更丝滑 */
+        }
+
+        /* 2. 排序按钮（表头）黑白风格 */
+        table.dataTable thead > tr > th.sorting,
+        table.dataTable thead > tr > th.sorting_asc,
+        table.dataTable thead > tr > th.sorting_desc {
+            padding-right: 30px !important;
+            background-color: #f1f1f1 !important;
+            color: #000000 !important;
+            font-weight: bold !important;
+        }
+        table.dataTable thead > tr > th.sorting_asc::after {
+            content: " ↑" !important;
+            color: #333333 !important;
+            font-size: 16px !important;
+            font-weight: bold !important;
+        }
+        table.dataTable thead > tr > th.sorting_desc::after {
+            content: " ↓" !important;
+            color: #333333 !important;
+            font-size: 16px !important;
+            font-weight: bold !important;
+        }
+        table.dataTable thead > tr > th.sorting:hover {
+            background-color: #e0e0e0 !important;
+            cursor: pointer;
+        }
+
+        /* 3. 表格整体黑白风格 */
+        #cityIndexTable {
+            border-collapse: separate !important; /* 取消合并边框，让阴影生效 */
+            border-spacing: 0 4px !important; /* 行之间留间距，突出弹出效果 */
+        }
+        #cityIndexTable th {
+            background-color: #333333 !important;
+            color: #ffffff !important;
+            border: 1px solid #666 !important;
+            position: relative;
+            z-index: 1;
+        }
+        #cityIndexTable td {
+            background-color: #ffffff !important;
+            color: #000000 !important;
+            border: 1px solid #ddd !important;
+            padding: 8px !important;
+        }
+        #cityIndexTable tbody tr {
+            transition: all 0.2s ease !important; /* 行默认过渡动画 */
+            border-radius: 4px !important; /* 行圆角，更美观 */
+        }
+        #cityIndexTable tbody tr:hover {
+            background-color: #f9f9f9 !important;
+            color: #000 !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 语言切换按钮 -->
+    <button id="langSwitchBtn" class="lang-switch-btn">切换为 English</button>
+
+    <div class="container">
+        <!-- 图表区域 -->
+        <div class="chart-container">
+            <h2 class="main-title" data-zh="中国城市网络形象指数(2025)" data-en="China Urban Network Image Index (2025)">中国城市网络形象指数(2025)</h2>
+            <!-- 数据来源 -->
+            <div class="data-source" data-zh="数据来源：《中国城市网络形象指数报告（2025）》" data-en="Data Source: China Urban Network Image Index Report (2025)">数据来源：《中国城市网络形象指数报告（2025）》</div>
+            <div id="cityIndexChart" style="width: 100%; height: 85%;"></div>
+        </div>
+
+        <!-- 表格区域（修正后的数据） -->
+        <div class="table-container">
+            <h2 class="table-title" data-zh="中国城市网络形象指数(2025) - 详细数据" data-en="China Urban Network Image Index (2025) - Detailed Data">中国城市网络形象指数(2025) - 详细数据</h2>
+            <table id="cityIndexTable" class="table table-striped table-hover table-bordered">
+                <thead class="table-dark">
+                    <tr>
+                        <th data-zh="排序" data-en="Rank">排序</th>
+                        <th data-zh="城市" data-en="City">城市</th>
+                        <th data-zh="城市网络形象" data-en="Urban Network Image">城市网络形象</th>
+                        <th data-zh="传播" data-en="Communication">传播</th>
+                        <th data-zh="文化" data-en="Culture">文化</th>
+                        <th data-zh="经济" data-en="Economy">经济</th>
+                        <th data-zh="生活" data-en="Life">生活</th>
+                        <th data-zh="治理" data-en="Governance">治理</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- 修正后的数据（完全匹配原始表格） -->
+                    <tr><td>1</td><td data-zh="北京" data-en="Beijing">北京</td><td>71.94</td><td>72.12</td><td>76.61</td><td>77.33</td><td>70.09</td><td>63.54</td></tr>
+                    <tr><td>2</td><td data-zh="上海" data-en="Shanghai">上海</td><td>68.10</td><td>73.84</td><td>76.19</td><td>72.87</td><td>62.04</td><td>55.58</td></tr>
+                    <tr><td>3</td><td data-zh="重庆" data-en="Chongqing">重庆</td><td>59.28</td><td>69.48</td><td>58.57</td><td>56.35</td><td>61.54</td><td>50.48</td></tr>
+                    <tr><td>4</td><td data-zh="广州" data-en="Guangzhou">广州</td><td>56.85</td><td>51.62</td><td>60.30</td><td>53.01</td><td>65.26</td><td>54.05</td></tr>
+                    <tr><td>5</td><td data-zh="杭州" data-en="Hangzhou">杭州</td><td>53.17</td><td>40.02</td><td>53.46</td><td>52.06</td><td>54.82</td><td>65.51</td></tr>
+                    <tr><td>6</td><td data-zh="深圳" data-en="Shenzhen">深圳</td><td>51.82</td><td>47.32</td><td>42.63</td><td>58.26</td><td>58.30</td><td>52.58</td></tr>
+                    <tr><td>7</td><td data-zh="苏州" data-en="Suzhou">苏州</td><td>50.58</td><td>31.60</td><td>49.87</td><td>56.69</td><td>60.64</td><td>54.11</td></tr>
+                    <tr><td>8</td><td data-zh="成都" data-en="Chengdu">成都</td><td>50.56</td><td>43.04</td><td>56.79</td><td>52.07</td><td>53.86</td><td>47.01</td></tr>
+                    <tr><td>9</td><td data-zh="南京" data-en="Nanjing">南京</td><td>49.69</td><td>36.34</td><td>52.01</td><td>51.35</td><td>52.93</td><td>55.83</td></tr>
+                    <tr><td>10</td><td data-zh="天津" data-en="Tianjin">天津</td><td>48.09</td><td>44.68</td><td>52.47</td><td>43.62</td><td>47.91</td><td>51.76</td></tr>
+                    <tr><td>11</td><td data-zh="武汉" data-en="Wuhan">武汉</td><td>47.35</td><td>27.48</td><td>51.78</td><td>46.63</td><td>58.23</td><td>52.64</td></tr>
+                    <tr><td>12</td><td data-zh="宁波" data-en="Ningbo">宁波</td><td>46.98</td><td>36.09</td><td>39.47</td><td>50.42</td><td>49.41</td><td>59.49</td></tr>
+                    <tr><td>13</td><td data-zh="西安" data-en="Xi'an">西安</td><td>46.34</td><td>32.62</td><td>57.42</td><td>44.34</td><td>52.27</td><td>45.05</td></tr>
+                    <tr><td>14</td><td data-zh="长沙" data-en="Changsha">长沙</td><td>44.10</td><td>34.53</td><td>44.70</td><td>42.69</td><td>48.22</td><td>50.36</td></tr>
+                    <tr><td>15</td><td data-zh="哈尔滨" data-en="Harbin">哈尔滨</td><td>43.71</td><td>39.70</td><td>49.15</td><td>31.33</td><td>41.27</td><td>57.09</td></tr>
+                    <tr><td>16</td><td data-zh="合肥" data-en="Hefei">合肥</td><td>43.33</td><td>28.01</td><td>40.50</td><td>43.30</td><td>47.94</td><td>56.88</td></tr>
+                    <tr><td>17</td><td data-zh="沈阳" data-en="Shenyang">沈阳</td><td>42.55</td><td>23.11</td><td>39.45</td><td>39.76</td><td>52.04</td><td>58.38</td></tr>
+                    <tr><td>18</td><td data-zh="厦门" data-en="Xiamen">厦门</td><td>41.86</td><td>36.65</td><td>28.59</td><td>52.53</td><td>41.05</td><td>50.47</td></tr>
+                    <tr><td>19</td><td data-zh="无锡" data-en="Wuxi">无锡</td><td>41.80</td><td>22.70</td><td>33.53</td><td>46.78</td><td>56.68</td><td>49.32</td></tr>
+                    <tr><td>20</td><td data-zh="昆明" data-en="Kunming">昆明</td><td>41.63</td><td>24.49</td><td>46.77</td><td>36.71</td><td>42.69</td><td>57.48</td></tr>
+                    <tr><td>21</td><td data-zh="佛山" data-en="Foshan">佛山</td><td>41.48</td><td>24.33</td><td>30.65</td><td>39.25</td><td>58.97</td><td>54.20</td></tr>
+                    <tr><td>22</td><td data-zh="青岛" data-en="Qingdao">青岛</td><td>41.47</td><td>28.63</td><td>47.22</td><td>42.42</td><td>39.68</td><td>49.40</td></tr>
+                    <tr><td>23</td><td data-zh="兰州" data-en="Lanzhou">兰州</td><td>40.90</td><td>21.23</td><td>34.00</td><td>34.06</td><td>64.27</td><td>50.93</td></tr>
+                    <tr><td>24</td><td data-zh="银川" data-en="Yinchuan">银川</td><td>39.93</td><td>25.58</td><td>34.55</td><td>30.44</td><td>56.09</td><td>52.98</td></tr>
+                    <tr><td>25</td><td data-zh="济南" data-en="Jinan">济南</td><td>39.78</td><td>27.68</td><td>39.53</td><td>42.56</td><td>46.14</td><td>42.99</td></tr>
+                    <tr><td>26</td><td data-zh="大同" data-en="Datong">大同</td><td>39.76</td><td>34.22</td><td>38.95</td><td>27.64</td><td>44.13</td><td>53.89</td></tr>
+                    <tr><td>27</td><td data-zh="大连" data-en="Dalian">大连</td><td>39.58</td><td>21.81</td><td>38.33</td><td>37.98</td><td>48.98</td><td>50.81</td></tr>
+                    <tr><td>28</td><td data-zh="扬州" data-en="Yangzhou">扬州</td><td>39.57</td><td>18.15</td><td>32.13</td><td>41.55</td><td>54.21</td><td>51.83</td></tr>
+                    <tr><td>29</td><td data-zh="中山" data-en="Zhongshan">中山</td><td>39.52</td><td>33.74</td><td>26.73</td><td>35.72</td><td>44.61</td><td>56.82</td></tr>
+                    <tr><td>30</td><td data-zh="泉州" data-en="Quanzhou">泉州</td><td>39.45</td><td>21.82</td><td>40.06</td><td>39.04</td><td>48.93</td><td>47.37</td></tr>
+                    <tr><td>31</td><td data-zh="珠海" data-en="Zhuhai">珠海</td><td>39.23</td><td>23.99</td><td>19.14</td><td>39.33</td><td>60.00</td><td>53.68</td></tr>
+                    <tr><td>32</td><td data-zh="长春" data-en="Changchun">长春</td><td>38.87</td><td>25.43</td><td>31.64</td><td>35.27</td><td>54.01</td><td>48.01</td></tr>
+                    <tr><td>33</td><td data-zh="贵阳" data-en="Guiyang">贵阳</td><td>38.55</td><td>21.76</td><td>32.87</td><td>34.28</td><td>50.32</td><td>53.53</td></tr>
+                    <tr><td>34</td><td data-zh="福州" data-en="Fuzhou">福州</td><td>38.50</td><td>25.78</td><td>26.05</td><td>43.22</td><td>43.31</td><td>54.11</td></tr>
+                    <tr><td>35</td><td data-zh="洛阳" data-en="Luoyang">洛阳</td><td>38.03</td><td>18.07</td><td>43.46</td><td>34.03</td><td>47.65</td><td>46.94</td></tr>
+                    <tr><td>36</td><td data-zh="绍兴" data-en="Shaoxing">绍兴</td><td>37.95</td><td>22.29</td><td>34.64</td><td>45.35</td><td>47.68</td><td>39.81</td></tr>
+                    <tr><td>37</td><td data-zh="常州" data-en="Changzhou">常州</td><td>37.68</td><td>21.88</td><td>14.43</td><td>46.78</td><td>53.75</td><td>51.54</td></tr>
+                    <tr><td>38</td><td data-zh="江门" data-en="Jiangmen">江门</td><td>37.28</td><td>18.03</td><td>10.24</td><td>38.28</td><td>59.95</td><td>59.90</td></tr>
+                    <tr><td>39</td><td data-zh="南通" data-en="Nantong">南通</td><td>37.26</td><td>24.08</td><td>29.09</td><td>40.42</td><td>45.60</td><td>47.11</td></tr>
+                    <tr><td>40</td><td data-zh="乌鲁木齐" data-en="Urumqi">乌鲁木齐</td><td>36.97</td><td>15.48</td><td>31.28</td><td>31.52</td><td>50.16</td><td>56.39</td></tr>
+                    <tr><td>41</td><td data-zh="郑州" data-en="Zhengzhou">郑州</td><td>36.86</td><td>20.12</td><td>43.00</td><td>37.61</td><td>40.46</td><td>43.11</td></tr>
+                    <tr><td>42</td><td data-zh="呼和浩特" data-en="Hohhot">呼和浩特</td><td>36.64</td><td>16.73</td><td>37.62</td><td>32.48</td><td>45.17</td><td>51.17</td></tr>
+                    <tr><td>43</td><td data-zh="东莞" data-en="Dongguan">东莞</td><td>36.61</td><td>21.22</td><td>19.97</td><td>36.55</td><td>48.89</td><td>56.42</td></tr>
+                    <tr><td>44</td><td data-zh="南昌" data-en="Nanchang">南昌</td><td>36.33</td><td>25.14</td><td>31.03</td><td>35.58</td><td>39.69</td><td>50.22</td></tr>
+                    <tr><td>45</td><td data-zh="海口" data-en="Haikou">海口</td><td>36.14</td><td>23.50</td><td>34.41</td><td>30.63</td><td>41.32</td><td>50.83</td></tr>
+                    <tr><td>46</td><td data-zh="惠州" data-en="Huizhou">惠州</td><td>35.57</td><td>19.30</td><td>15.14</td><td>35.10</td><td>53.02</td><td>55.31</td></tr>
+                    <tr><td>47</td><td data-zh="秦皇岛" data-en="Qinhuangdao">秦皇岛</td><td>35.37</td><td>14.37</td><td>30.00</td><td>24.80</td><td>57.64</td><td>50.03</td></tr>
+                    <tr><td>48</td><td data-zh="临沂" data-en="Linyi">临沂</td><td>35.32</td><td>19.86</td><td>29.34</td><td>30.70</td><td>38.38</td><td>58.34</td></tr>
+                    <tr><td>49</td><td data-zh="西宁" data-en="Xining">西宁</td><td>35.29</td><td>19.07</td><td>31.11</td><td>30.41</td><td>45.33</td><td>50.51</td></tr>
+                    <tr><td>50</td><td data-zh="烟台" data-en="Yantai">烟台</td><td>35.27</td><td>19.47</td><td>20.18</td><td>41.11</td><td>49.17</td><td>46.44</td></tr>
+                    <tr><td>51</td><td data-zh="石家庄" data-en="Shijiazhuang">石家庄</td><td>35.25</td><td>17.30</td><td>32.21</td><td>36.08</td><td>37.16</td><td>53.53</td></tr>
+                    <tr><td>52</td><td data-zh="襄阳" data-en="Xiangyang">襄阳</td><td>35.11</td><td>16.47</td><td>20.02</td><td>29.56</td><td>42.17</td><td>67.34</td></tr>
+                    <tr><td>53</td><td data-zh="长治" data-en="Changzhi">长治</td><td>35.10</td><td>22.93</td><td>13.73</td><td>34.38</td><td>51.46</td><td>52.98</td></tr>
+                    <tr><td>54</td><td data-zh="徐州" data-en="Xuzhou">徐州</td><td>35.09</td><td>9.97</td><td>36.34</td><td>38.49</td><td>38.17</td><td>52.46</td></tr>
+                    <tr><td>55</td><td data-zh="汕头" data-en="Shantou">汕头</td><td>34.98</td><td>19.45</td><td>29.70</td><td>33.76</td><td>35.59</td><td>56.43</td></tr>
+                    <tr><td>56</td><td data-zh="芜湖" data-en="Wuhu">芜湖</td><td>34.98</td><td>17.63</td><td>18.64</td><td>34.65</td><td>51.25</td><td>52.73</td></tr>
+                    <tr><td>57</td><td data-zh="温州" data-en="Wenzhou">温州</td><td>34.96</td><td>21.38</td><td>16.26</td><td>40.33</td><td>42.77</td><td>54.05</td></tr>
+                    <tr><td>58</td><td data-zh="包头" data-en="Baotou">包头</td><td>34.95</td><td>17.66</td><td>12.39</td><td>32.58</td><td>56.83</td><td>55.25</td></tr>
+                    <tr><td>59</td><td data-zh="遵义" data-en="Zunyi">遵义</td><td>34.89</td><td>19.02</td><td>20.77</td><td>31.58</td><td>54.42</td><td>48.65</td></tr>
+                    <tr><td>60</td><td data-zh="桂林" data-en="Guilin">桂林</td><td>34.81</td><td>23.73</td><td>24.96</td><td>24.59</td><td>42.72</td><td>58.03</td></tr>
+                    <tr><td>61</td><td data-zh="太原" data-en="Taiyuan">太原</td><td>34.50</td><td>18.84</td><td>30.18</td><td>27.44</td><td>45.54</td><td>50.48</td></tr>
+                    <tr><td>62</td><td data-zh="张家口" data-en="Zhangjiakou">张家口</td><td>34.29</td><td>16.55</td><td>26.59</td><td>28.69</td><td>43.79</td><td>55.83</td></tr>
+                    <tr><td>63</td><td data-zh="十堰" data-en="Shiyan">十堰</td><td>34.21</td><td>8.38</td><td>27.16</td><td>20.48</td><td>42.05</td><td>72.96</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 引入jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <!-- 引入Bootstrap脚本 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 引入DataTables脚本 -->
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        $(document).ready(function() {
+            // 全局语言状态：默认中文
+            let currentLang = 'zh';
+            // 城市名称映射（用于图表）
+            const cityLangMap = {};
+            // 初始化城市名称映射
+            $('#cityIndexTable tbody tr').each(function() {
+                const $cityTd = $(this).find('td:nth-child(2)');
+                const zhName = $cityTd.attr('data-zh');
+                const enName = $cityTd.attr('data-en');
+                cityLangMap[zhName] = enName;
+                cityLangMap[enName] = zhName;
+            });
+
+            // 1. 初始化动态表格
+            const table = $('#cityIndexTable').DataTable({
+                language: {
+                    "url": currentLang === 'zh' 
+                        ? "https://cdn.datatables.net/plug-ins/1.13.6/i18n/zh-CN.json"
+                        : "https://cdn.datatables.net/plug-ins/1.13.6/i18n/en-US.json"
+                },
+                paging: true,
+                searching: true,
+                ordering: true,
+                info: true,
+                autoWidth: false,
+                lengthChange: true,
+                pageLength: 10,
+                order: [[2, 'asc']] 
+            });
+
+            // 2. 初始化图表（封装为函数，便于语言切换时重新渲染）
+            function initChart() {
+                // 提取表格数据用于绘制图表
+                const tableData = table.rows().data().toArray();
+                const cityData = []; 
+                const indexData = []; 
+
+                tableData.forEach(row => {
+                    const cityName = row[1]; // 已切换后的城市名
+                    cityData.push(cityName); 
+                    indexData.push(Number(row[2])); 
+                });
+
+                // 对数据进行升序排序
+                const combinedData = cityData.map((city, index) => ({
+                    city: city,
+                    index: indexData[index]
+                }));
+                combinedData.sort((a, b) => a.index - b.index);
+                
+                const sortedCities = combinedData.map(item => item.city);
+                const sortedIndexes = combinedData.map(item => item.index);
+
+                // 初始化ECharts图表
+                const chartDom = document.getElementById('cityIndexChart');
+                const myChart = echarts.init(chartDom);
+                
+                // 图表标题语言配置（移除升序排名）
+                const chartTitle = currentLang === 'zh' 
+                    ? '城市网络形象指数' 
+                    : 'Urban Network Image Index';
+                const yAxisName = currentLang === 'zh' ? '指数值' : 'Index Value';
+                const seriesName = currentLang === 'zh' ? '城市网络形象指数' : 'Urban Network Image Index';
+
+                const option = {
+                    title: {
+                        text: chartTitle,
+                        left: 'center',
+                        textStyle: {
+                            fontSize: 18,
+                            fontWeight: 'bold'
+                        }
+                    },
+                    tooltip: {
+                        trigger: 'axis',
+                        axisPointer: {
+                            type: 'shadow'
+                        },
+                        formatter: function(params) {
+                            const label = currentLang === 'zh' ? '网络形象指数：' : 'Network Image Index: ';
+                            return `${params[0].name}<br/>${label}${params[0].value}`;
+                        }
+                    },
+                    grid: {
+                        left: '3%',
+                        right: '4%',
+                        bottom: '3%',
+                        containLabel: true
+                    },
+                    xAxis: {
+                        type: 'category',
+                        data: sortedCities,
+                        axisLabel: {
+                            rotate: 45,
+                            fontSize: 10
+                        }
+                    },
+                    yAxis: {
+                        type: 'value',
+                        name: yAxisName,
+                        min: 0,
+                        max: 80,
+                        interval: 10
+                    },
+                    series: [
+                        {
+                            name: seriesName,
+                            type: 'bar',
+                            data: sortedIndexes,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: '#333333' },
+                                    { offset: 1, color: '#888888' }
+                                ])
+                            },
+                            label: {
+                                show: true,
+                                position: 'top',
+                                fontSize: 9,
+                                color: '#000'
+                            },
+                            barWidth: '60%',
+                            emphasis: {
+                                focus: 'series'
+                            }
+                        }
+                    ]
+                };
+
+                myChart.setOption(option);
+
+                // 图表与表格联动核心逻辑
+                myChart.off('mouseover');
+                myChart.off('mouseout');
+                
+                myChart.on('mouseover', function(params) {
+                    $('#cityIndexTable tbody tr').removeClass('highlight-row');
+                    const currentCity = params.name;
+                    const targetRow = $(`#cityIndexTable tbody tr td:contains("${currentCity}")`).closest('tr');
+                    targetRow.addClass('highlight-row');
+                    
+                    if (!targetRow.is(':visible')) {
+                        const rowIndex = table.row(targetRow).index();
+                        const page = Math.floor(rowIndex / table.page.len());
+                        table.page(page).draw(false);
+                        $(`#cityIndexTable tbody tr td:contains("${currentCity}")`).closest('tr').addClass('highlight-row');
+                    }
+                });
+
+                myChart.on('mouseout', function() {
+                    $('#cityIndexTable tbody tr').removeClass('highlight-row');
+                });
+                
+                // 自适应窗口大小变化
+                window.addEventListener('resize', function() {
+                    myChart.resize();
+                });
+
+                return myChart;
+            }
+
+            // 初始化图表
+            let myChart = initChart();
+
+            // 3. 语言切换核心逻辑
+            $('#langSwitchBtn').click(function() {
+                // 切换语言状态
+                currentLang = currentLang === 'zh' ? 'en' : 'zh';
+                
+                // 1. 更新按钮文字
+                const btnText = currentLang === 'zh' ? '切换为 English' : '切换为 中文';
+                $(this).text(btnText);
+
+                // 2. 更新页面标题、表头、城市名、数据来源等文本
+                // 更新h2标题
+                $('.main-title, .table-title').each(function() {
+                    $(this).text($(this).attr(`data-${currentLang}`));
+                });
+                // 更新数据来源
+                $('.data-source').each(function() {
+                    $(this).text($(this).attr(`data-${currentLang}`));
+                });
+                // 更新表头
+                $('#cityIndexTable thead th').each(function() {
+                    $(this).text($(this).attr(`data-${currentLang}`));
+                });
+                // 更新城市名称
+                $('#cityIndexTable tbody tr').each(function() {
+                    const $cityTd = $(this).find('td:nth-child(2)');
+                    $cityTd.text($cityTd.attr(`data-${currentLang}`));
+                });
+
+                // 3. 更新DataTables语言包
+                table.destroy(); // 销毁原有表格
+                const newTable = $('#cityIndexTable').DataTable({
+                    language: {
+                        "url": currentLang === 'zh' 
+                            ? "https://cdn.datatables.net/plug-ins/1.13.6/i18n/zh-CN.json"
+                            : "https://cdn.datatables.net/plug-ins/1.13.6/i18n/en-US.json"
+                    },
+                    paging: true,
+                    searching: true,
+                    ordering: true,
+                    info: true,
+                    autoWidth: false,
+                    lengthChange: true,
+                    pageLength: 10,
+                    order: [[2, 'asc']] 
+                });
+                // 替换表格实例
+                table = newTable;
+
+                // 4. 重新渲染图表
+                myChart.dispose(); // 销毁原有图表
+                myChart = initChart();
+            });
+        });
+    </script>
+</body>
+</html>
